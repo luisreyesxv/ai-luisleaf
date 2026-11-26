@@ -2,8 +2,18 @@
 
 import { redirect } from "next/navigation";
 
-import { getGameCreationErrorMessage } from "@/lib/games/errors";
-import type { CreateGameActionState } from "@/lib/games/types";
+import {
+  getGameCreationErrorMessage,
+  getGameEndErrorMessage,
+  getGameStartErrorMessage,
+} from "@/lib/games/errors";
+
+import type {
+  CreateGameActionState,
+  EndGameActionState,
+  StartGameActionState,
+} from "@/lib/games/types";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createGameSchema } from "@/lib/validations/game";
 
@@ -63,4 +73,88 @@ export async function createGameAction(
   }
 
   redirect(`/games/${game.game_id}/lobby`);
+}
+
+export async function startGameAction(
+  _previousState: StartGameActionState,
+  formData: FormData,
+): Promise<StartGameActionState> {
+  const parsed = z.string().uuid().safeParse(formData.get("gameId"));
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Invalid game. Please refresh and try again.",
+    };
+  }
+
+  const gameId = parsed.data;
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      status: "error",
+      message: "Please sign in before starting your game.",
+    };
+  }
+
+  const { error } = await supabase.rpc("start_game", {
+    p_game_id: gameId,
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: getGameStartErrorMessage(error),
+    };
+  }
+
+  redirect(`/games/${gameId}/lobby`);
+}
+
+export async function endGameAction(
+  _previousState: EndGameActionState,
+  formData: FormData,
+): Promise<EndGameActionState> {
+  const parsed = z.string().uuid().safeParse(formData.get("gameId"));
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Invalid game. Please refresh and try again.",
+    };
+  }
+
+  const gameId = parsed.data;
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      status: "error",
+      message: "Please sign in before ending your game.",
+    };
+  }
+
+  const { error } = await supabase.rpc("end_game", {
+    p_game_id: gameId,
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: getGameEndErrorMessage(error),
+    };
+  }
+
+  redirect("/dashboard");
 }

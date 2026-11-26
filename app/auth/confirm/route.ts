@@ -32,7 +32,5 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const destination = next === "/dashboard" ? "/dashboard" : "/dashboard";
-
-  return NextResponse.redirect(new URL(destination, requestUrl.origin));
+  return NextResponse.redirect(new URL("/dashboard", requestUrl.origin));
 }

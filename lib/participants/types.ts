@@ -5,3 +5,17 @@ export type JoinGameActionState =
 export const initialJoinGameState: JoinGameActionState = {
   status: "idle",
 };
+
+export type SubmitWordActionState =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | {
+      status: "success";
+      submittedCount: number;
+      requiredCount: number;
+      phase: string;
+    };
+
+export const initialSubmitWordState: SubmitWordActionState = {
+  status: "idle",
+};

@@ -27,8 +27,7 @@ export default async function PlayerLobbyPage({
     <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#FFF8E7] px-4 py-8 sm:px-6">
       <PlayerLobbyDecorations />
 
-      <PlayerLobbyRefresh phase={game.phase} />
-
+      <PlayerLobbyRefresh gameId={gameId} phase={game.phase} />
       <section className="relative z-10 w-full max-w-lg space-y-5">
         <JoinPageBrand />
 

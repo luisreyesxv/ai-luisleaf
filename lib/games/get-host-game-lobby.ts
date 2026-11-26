@@ -12,7 +12,7 @@ export async function getHostGameLobby(gameId: string) {
 
   const { data: participants, error } = await supabase
     .from("participants")
-    .select("id, display_name, joined_at")
+    .select("id, display_name, joined_at, disconnected_at")
     .eq("game_id", game.id)
     .is("removed_at", null)
     .order("joined_at", { ascending: true });

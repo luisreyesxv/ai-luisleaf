@@ -1,14 +1,21 @@
+import { RemoveParticipantButton } from "@/components/games/lobby/remove-participant-button";
+
 type LobbyParticipant = {
   id: string;
   display_name: string;
   joined_at: string;
+  disconnected_at: string | null;
 };
 
 type LobbyPlayerListProps = {
+  gameId: string;
   participants: LobbyParticipant[];
 };
 
-export function LobbyPlayerList({ participants }: LobbyPlayerListProps) {
+export function LobbyPlayerList({
+  gameId,
+  participants,
+}: LobbyPlayerListProps) {
   return (
     <section className="rounded-xl border border-border bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -47,20 +54,45 @@ export function LobbyPlayerList({ participants }: LobbyPlayerListProps) {
         {/* Guests */}
         {participants.length > 0 ? (
           <ul className="space-y-4">
-            {participants.map((participant) => (
-              <li key={participant.id} className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex size-10 items-center justify-center rounded-full bg-background text-foreground"
-                >
-                  {participant.display_name.charAt(0).toUpperCase()}
-                </span>
+            {participants.map((participant) => {
+              const isDisconnected = participant.disconnected_at !== null;
 
-                <span className="font-medium text-foreground">
-                  {participant.display_name}
-                </span>
-              </li>
-            ))}
+              return (
+                <li
+                  key={participant.id}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-foreground"
+                    >
+                      {participant.display_name.charAt(0).toUpperCase()}
+                    </span>
+
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground">
+                        {participant.display_name}
+                      </p>
+
+                      <p
+                        className={`text-sm ${
+                          isDisconnected ? "text-muted" : "text-green-600"
+                        }`}
+                      >
+                        {isDisconnected ? "Disconnected" : "Connected"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <RemoveParticipantButton
+                    gameId={gameId}
+                    participantId={participant.id}
+                    playerName={participant.display_name}
+                  />
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <div className="py-5 text-center">
