@@ -88,6 +88,7 @@ export async function submitWordAction(
     }
 
     revalidatePath(`/play/${gameId}/lobby`);
+    revalidatePath(`/play/${gameId}/word-submission`);
 
     return {
       status: "success",

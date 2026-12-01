@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 
 import { JoinPageBrand } from "@/components/games/join-page-brand";
 import { PlayerLobbyDecorations } from "@/components/games/player-lobby/player-lobby-decorations";
@@ -20,6 +21,10 @@ export default async function PlayerLobbyPage({
 
   const { gameId } = await params;
   const { participant, game } = await getPlayerGame(gameId);
+
+  if (game.phase === "word_submission") {
+    redirect(`/play/${gameId}/word-submission`);
+  }
 
   const isWaiting = game.phase === "lobby";
 

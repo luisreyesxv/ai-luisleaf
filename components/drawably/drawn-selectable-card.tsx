@@ -35,11 +35,11 @@ export function DrawnSelectableCard({
         stroke={checked ? selectedStroke : stroke}
         width={checked ? 4 : 2}
         className={`rounded-2xl transition-colors
-           [&_svg_*]:transition-[stroke,fill]
-  [&_svg_*]:duration-2000
-  [&_svg_*]:ease-in-out
-          
-          ${checked ?? "bg-primary/10"} ${className}`}
+          [&_svg_*]:transition-[stroke,fill]
+          [&_svg_*]:duration-2000
+          [&_svg_*]:ease-in-out
+          ${checked ? "bg-primary/10" : ""}
+          ${className}`}
       >
         <DrawnHighlight width={0.1} fill={checked ? selectedFill : "none"}>
           <div className="flex items-start gap-3 p-4">

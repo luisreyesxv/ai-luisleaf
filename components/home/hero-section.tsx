@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DrawablyUnderline, DrawablyHighlight } from "drawably/react";
 import { DrawnHighlight } from "../drawably/drawn-highlight";
@@ -14,14 +15,19 @@ export function HeroSection() {
       <h1 className="text-6xl font-black leading-[0.98] tracking-[-0.065em] sm:text-7xl lg:text-8xl">
         Words are
         <br />
-        <span className="relative inline-block text-primary">
+        <span className="relative inline-block text-primary uppercase">
           <DrawnHighlight
             width={0.2}
-            roughness={0.1}
-            fill="currentColor"
+            roughness={3.5}
+            fill="var(--surface)"
             className="px-4"
           >
-            <DrawablyUnderline stroke="currentColor" width={8} roughness={0.8}>
+            <DrawablyUnderline
+              stroke="currentColor"
+              boil={1}
+              width={5}
+              roughness={3}
+            >
               overrated.
             </DrawablyUnderline>
           </DrawnHighlight>
@@ -34,24 +40,24 @@ export function HeroSection() {
       </p>
 
       <div className="mt-10 flex flex-col gap-4 sm:flex-row">
-        <Button variant="primary" disabled>
-          Create a room
-          <span aria-hidden="true" className="text-xl">
-            ↗
-          </span>
-        </Button>
+        <Link href="/dashboard">
+          <Button variant="primary" className="font-black!">
+            Create a room
+            <span aria-hidden="true" className="text-xl">
+              ↗
+            </span>
+          </Button>
+        </Link>
 
-        <Button variant="secondary" disabled>
-          Join a room
-          <span aria-hidden="true" className="text-xl">
-            →
-          </span>
-        </Button>
+        <Link href="/join">
+          <Button variant="secondary">
+            Join a room
+            <span aria-hidden="true" className="text-xl">
+              →
+            </span>
+          </Button>
+        </Link>
       </div>
-
-      <p className="mt-5 text-sm font-medium text-muted">
-        Room creation and joining are coming soon.
-      </p>
     </div>
   );
 }

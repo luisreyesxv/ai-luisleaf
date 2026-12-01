@@ -42,7 +42,7 @@ export async function getPlayerGame(gameId: string) {
   // Retrieve the game state needed to determine what the player should see.
   const { data: game, error: gameError } = await supabase
     .from("games")
-    .select("id, status, phase, mode")
+    .select("id, status, phase, mode, settings")
     .eq("id", gameId)
     .maybeSingle();
 
@@ -55,8 +55,21 @@ export async function getPlayerGame(gameId: string) {
     redirect("/join");
   }
 
+  const { data: submittedWords, error: wordsError } = await supabase
+    .from("game_words")
+    .select("word, submitted_at")
+    .eq("game_id", gameId)
+    .eq("participant_id", participant.id)
+    .order("submitted_at", { ascending: true });
+
+  if (wordsError) {
+    console.error("Failed to load submitted words:", wordsError);
+    throw new Error("Unable to load your submitted words.");
+  }
+
   return {
     participant,
     game,
+    submittedWords: submittedWords ?? [],
   };
 }

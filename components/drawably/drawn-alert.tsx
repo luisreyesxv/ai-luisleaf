@@ -7,6 +7,7 @@ type DrawnAlertProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
   stroke?: string;
   fill?: string;
+  icon?: ReactNode;
 };
 
 export function DrawnAlert({
@@ -14,6 +15,7 @@ export function DrawnAlert({
   className = "",
   stroke = "var(--danger)",
   fill = "var(--danger)",
+  icon,
   ...props
 }: DrawnAlertProps) {
   return (
@@ -28,7 +30,7 @@ export function DrawnAlert({
     >
       <DrawnHighlight fill={fill}>
         <span className="flex size-7 shrink-0 items-center justify-center text-lg font-black text-black">
-          !
+          {icon ?? "!"}
         </span>
       </DrawnHighlight>
 

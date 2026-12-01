@@ -16,7 +16,7 @@ export function LobbyRefresh({ gameId, phase, status }: LobbyRefreshProps) {
 
   // Keep the lobby list and game state fresh.
   useEffect(() => {
-    if (phase !== "lobby") {
+    if (phase !== "lobby" && phase !== "word_submission") {
       return;
     }
 

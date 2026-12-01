@@ -22,7 +22,8 @@ export default async function LobbyPage({ params }: LobbyPageProps) {
   await connection();
 
   const { gameId } = await params;
-  const { game, participants } = await getHostGameLobby(gameId);
+  const { game, participants, requiredWordCount } =
+    await getHostGameLobby(gameId);
 
   return (
     <main className="space-y-8">
@@ -41,7 +42,12 @@ export default async function LobbyPage({ params }: LobbyPageProps) {
         />
       </div>
 
-      <LobbyPlayerList gameId={game.id} participants={participants} />
+      <LobbyPlayerList
+        gameId={game.id}
+        participants={participants}
+        phase={game.phase}
+        requiredWordCount={requiredWordCount}
+      />
       {game.phase === "lobby" ? (
         <StartGameForm gameId={game.id} guestCount={participants.length} />
       ) : (

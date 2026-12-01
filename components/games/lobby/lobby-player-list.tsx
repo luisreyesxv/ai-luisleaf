@@ -5,15 +5,20 @@ type LobbyParticipant = {
   display_name: string;
   joined_at: string;
   disconnected_at: string | null;
+  submittedCount: number;
 };
 
 type LobbyPlayerListProps = {
   gameId: string;
+  phase: string;
+  requiredWordCount: number;
   participants: LobbyParticipant[];
 };
 
 export function LobbyPlayerList({
   gameId,
+  phase,
+  requiredWordCount,
   participants,
 }: LobbyPlayerListProps) {
   return (
@@ -85,11 +90,33 @@ export function LobbyPlayerList({
                     </div>
                   </div>
 
-                  <RemoveParticipantButton
-                    gameId={gameId}
-                    participantId={participant.id}
-                    playerName={participant.display_name}
-                  />
+                  <div className="flex shrink-0 items-center gap-3">
+                    {phase === "word_submission" && (
+                      <div className="flex items-center gap-1.5 text-sm tabular-nums text-muted">
+                        {participant.submittedCount >= requiredWordCount ? (
+                          <span
+                            className="flex items-center gap-1 font-semibold text-green-600"
+                            aria-label="All words submitted"
+                          >
+                            <span aria-hidden="true">✓</span>
+                            {requiredWordCount}/{requiredWordCount}
+                          </span>
+                        ) : (
+                          <span
+                            aria-label={`${participant.submittedCount} of ${requiredWordCount} words submitted`}
+                          >
+                            {participant.submittedCount}/{requiredWordCount}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <RemoveParticipantButton
+                      gameId={gameId}
+                      participantId={participant.id}
+                      playerName={participant.display_name}
+                    />
+                  </div>
                 </li>
               );
             })}

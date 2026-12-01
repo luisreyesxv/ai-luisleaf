@@ -3,11 +3,25 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getHostGame } from "@/lib/games/get-host-game";
 
-export async function getHostGameLobby(gameId: string) {
-  // Verify authentication and game ownership first.
-  const game = await getHostGame(gameId);
+function getRequiredWordCount(settings: unknown): number {
+  if (
+    typeof settings === "object" &&
+    settings !== null &&
+    !Array.isArray(settings) &&
+    "words_per_player" in settings
+  ) {
+    const count = Number(settings.words_per_player);
 
-  // Participants are only accessible through the server-side admin client.
+    if (Number.isInteger(count) && count >= 1 && count <= 4) {
+      return count;
+    }
+  }
+
+  return 3;
+}
+
+export async function getHostGameLobby(gameId: string) {
+  const game = await getHostGame(gameId);
   const supabase = createAdminClient();
 
   const { data: participants, error } = await supabase
@@ -22,8 +36,37 @@ export async function getHostGameLobby(gameId: string) {
     throw new Error("Unable to load game participants.");
   }
 
+  const requiredWordCount = getRequiredWordCount(game.settings);
+
+  let submittedCounts = new Map<string, number>();
+
+  if (game.phase === "word_submission") {
+    const { data: submittedWords, error: wordsError } = await supabase
+      .from("game_words")
+      .select("participant_id")
+      .eq("game_id", game.id);
+
+    if (wordsError) {
+      console.error("Failed to load word submissions:", wordsError);
+      throw new Error("Unable to load word submission progress.");
+    }
+
+    submittedCounts = (submittedWords ?? []).reduce((counts, word) => {
+      counts.set(
+        word.participant_id,
+        (counts.get(word.participant_id) ?? 0) + 1,
+      );
+
+      return counts;
+    }, new Map<string, number>());
+  }
+
   return {
     game,
-    participants: participants ?? [],
+    requiredWordCount,
+    participants: (participants ?? []).map((participant) => ({
+      ...participant,
+      submittedCount: submittedCounts.get(participant.id) ?? 0,
+    })),
   };
 }

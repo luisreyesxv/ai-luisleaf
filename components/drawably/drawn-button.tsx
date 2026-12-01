@@ -36,7 +36,7 @@ export function DrawnButton({
       paper={paper}
       stroke={stroke}
       fill={fill}
-      className={`inline-flex min-h-12 items-center justify-center gap-3 px-6 ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-3 px-6 font-black! ${className}`}
       {...props}
     >
       <span>{children}</span>
