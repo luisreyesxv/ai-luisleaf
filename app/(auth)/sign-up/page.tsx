@@ -30,7 +30,7 @@ async function SignUpFeedback({ searchParams }: SignUpPageProps) {
   if (params.error === "signup") {
     return (
       <AuthNotice tone="error">
-        We couldn't create your account. Please try again.
+        We couldn&apos;t create your account. Please try again.
       </AuthNotice>
     );
   }

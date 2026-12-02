@@ -17,7 +17,7 @@ export default function JoinGamePage() {
             </h1>
 
             <p className="text-sm text-[#66615A]">
-              Enter your host's game code and choose your player name.
+              Enter your host&apos;s game code and choose your player name.
             </p>
           </div>
 

@@ -110,7 +110,7 @@ export default function SignInPage(props: SignInPageProps) {
       </form>
 
       <p className="text-center text-sm text-muted">
-        Don't have an account?{" "}
+        Don&apos;t have an account?{" "}
         <Link href="/sign-up" className="font-bold text-primary">
           <DrawnUnderline stroke="currentColor">Create one</DrawnUnderline>
         </Link>

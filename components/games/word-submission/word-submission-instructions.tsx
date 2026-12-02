@@ -17,13 +17,13 @@ const instructions = [
     background: "#FCE6E5",
     highlight: "#FF7777",
   },
-  {
-    title: "One at a time",
-    message: "Submit each word separately.",
-    image: "/instructions/one.svg",
-    background: "#E4F1FA",
-    highlight: "#48B5E8",
-  },
+  //   {
+  //     title: "One at a time",
+  //     message: "Submit each word separately.",
+  //     image: "/instructions/one.svg",
+  //     background: "#E4F1FA",
+  //     highlight: "#48B5E8",
+  //   },
   {
     title: "Everyone should know it",
     message: "Everyone should be familiar with it",
@@ -36,7 +36,7 @@ const instructions = [
 export function WordSubmissionInstructions() {
   return (
     <div className="grid grid-cols-4 gap-3 sm:grid-cols-4">
-      {instructions.map((instruction, index) => (
+      {instructions.map((instruction) => (
         <Card
           key={instruction.title}
           variant="default"

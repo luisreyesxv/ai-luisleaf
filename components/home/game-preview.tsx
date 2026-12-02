@@ -2,7 +2,6 @@ import { RoundCard } from "./round-card";
 import { rounds } from "./rounds";
 import { Card } from "@/components/ui/card";
 import { FoldedCorner } from "../ui/folder-corner";
-import { PaperPin } from "../ui/paper-pin";
 import { PaperTape } from "../ui/paper-tape";
 
 export function GamePreview() {

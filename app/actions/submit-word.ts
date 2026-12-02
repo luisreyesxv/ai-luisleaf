@@ -87,14 +87,30 @@ export async function submitWordAction(
       };
     }
 
+    const isHotSeat = result.game_mode === "hot_seat";
+
+    // In Hot Seat, progress switches to the next roster member
+    // after the current member finishes their required words.
+    const submittedCount = isHotSeat
+      ? result.member_complete
+        ? result.next_display_name
+          ? (result.next_submitted_count ?? 0)
+          : result.required_count
+        : result.submitted_count
+      : result.submitted_count;
+
     revalidatePath(`/play/${gameId}/lobby`);
     revalidatePath(`/play/${gameId}/word-submission`);
 
     return {
       status: "success",
-      submittedCount: result.submitted_count,
+      submittedCount,
       requiredCount: result.required_count,
       phase: result.phase,
+      submittedDisplayName: result.submitted_display_name,
+      nextDisplayName: result.next_display_name,
+      memberComplete: result.member_complete,
+      teamComplete: isHotSeat ? result.team_complete : result.member_complete,
     };
   } catch (error) {
     console.error("Unexpected word submission error:", error);

@@ -7,8 +7,6 @@ import { DrawnFormField } from "@/components/drawably/drawn-form-field";
 import { DrawnFormMessage } from "@/components/drawably/drawn-form-message";
 import { DrawnFormSection } from "@/components/drawably/drawn-form-section";
 import { DrawnOptionGroup } from "@/components/drawably/drawn-option-group";
-import { DrawnCard } from "../drawably/drawn-card";
-import { DrawnRadio } from "@/components/drawably/drawn-radio";
 import { DrawnSelect } from "@/components/drawably/drawn-select";
 import { CreateGameSubmit } from "@/components/games/create-game-submit";
 import { Card } from "@/components/ui/card";

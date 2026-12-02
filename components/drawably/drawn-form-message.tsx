@@ -38,7 +38,7 @@ export function DrawnFormMessage({
           stroke={stroke}
           {...DRAWABLY_DEFAULTS}
         >
-          <DrawnHighlight fill="currentColor">
+          <DrawnHighlight fill={fill}>
             <span className={`font-black uppercase ${tones[tone]}`}>
               {children}
             </span>

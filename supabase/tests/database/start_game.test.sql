@@ -1,8 +1,9 @@
+
 create extension if not exists pgtap with schema extensions;
 
 begin;
 
-select extensions.plan(11);
+select extensions.plan(19);
 
 
 -- ------------------------------------------------------------
@@ -53,6 +54,33 @@ values
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   'SG5678',
   'hot_seat'
+);
+
+insert into public.teams (
+  id,
+  game_id,
+  name
+)
+values
+(
+  '41111111-1111-4111-8111-111111111111',
+  '11111111-1111-4111-8111-111111111111',
+  'Team 1'
+),
+(
+  '41111111-1111-4111-8111-111111111112',
+  '11111111-1111-4111-8111-111111111111',
+  'Team 2'
+),
+(
+  '42222222-2222-4222-8222-222222222221',
+  '22222222-2222-4222-8222-222222222222',
+  'Team 1'
+),
+(
+  '42222222-2222-4222-8222-222222222222',
+  '22222222-2222-4222-8222-222222222222',
+  'Team 2'
 );
 
 
@@ -117,7 +145,7 @@ select extensions.throws_ok(
 
 
 -- ------------------------------------------------------------
--- Player requirement
+-- Six vs Six: Player requirement
 -- ------------------------------------------------------------
 
 select extensions.throws_ok(
@@ -143,7 +171,7 @@ select extensions.is(
 
 
 -- ------------------------------------------------------------
--- Successful start
+-- Six vs Six: Successful start
 -- ------------------------------------------------------------
 
 reset role;
@@ -152,13 +180,23 @@ insert into public.participants (
   id,
   game_id,
   display_name,
-  session_token_hash
+  session_token_hash,
+  team_id
 )
-values (
+values
+(
   '33333333-3333-4333-8333-333333333333',
   '11111111-1111-4111-8111-111111111111',
   'Ada Lovelace',
-  repeat('a', 64)
+  repeat('a', 64),
+  '41111111-1111-4111-8111-111111111111'
+),
+(
+  '33333333-3333-4333-8333-333333333334',
+  '11111111-1111-4111-8111-111111111111',
+  'Grace Hopper',
+  repeat('b', 64),
+  '41111111-1111-4111-8111-111111111112'
 );
 
 set local role authenticated;
@@ -169,7 +207,7 @@ select extensions.lives_ok(
       '11111111-1111-4111-8111-111111111111'
     );
   $$,
-  'A host can start a lobby containing at least one guest'
+  'A host can start a game with players assigned to both teams'
 );
 
 select extensions.is(
@@ -179,7 +217,7 @@ select extensions.is(
     where id = '11111111-1111-4111-8111-111111111111'
   ),
   'word_submission',
-  'Starting a game moves it into word submission'
+  'Starting a Six vs Six game moves it into word submission'
 );
 
 select extensions.ok(
@@ -188,12 +226,12 @@ select extensions.ok(
     from public.games
     where id = '11111111-1111-4111-8111-111111111111'
   ),
-  'Starting a game permanently closes guest admission'
+  'Starting a Six vs Six game permanently closes guest admission'
 );
 
 
 -- ------------------------------------------------------------
--- Admission and repeat-start protection
+-- Six vs Six: Admission and repeat-start protection
 -- ------------------------------------------------------------
 
 reset role;
@@ -222,6 +260,199 @@ select extensions.throws_ok(
   'P0001',
   'CONFLICT',
   'A game cannot be started a second time'
+);
+
+
+-- ------------------------------------------------------------
+-- Hot Seat: Guest fixtures
+-- ------------------------------------------------------------
+
+reset role;
+
+insert into public.participants (
+  id,
+  game_id,
+  display_name,
+  session_token_hash,
+  team_id
+)
+values
+(
+  '53333333-3333-4333-8333-333333333331',
+  '22222222-2222-4222-8222-222222222222',
+  'Team One Device',
+  repeat('c', 64),
+  '42222222-2222-4222-8222-222222222221'
+),
+(
+  '53333333-3333-4333-8333-333333333332',
+  '22222222-2222-4222-8222-222222222222',
+  'Team Two Device',
+  repeat('d', 64),
+  '42222222-2222-4222-8222-222222222222'
+);
+
+
+-- ------------------------------------------------------------
+-- Hot Seat: Both devices are required
+-- ------------------------------------------------------------
+
+set local role authenticated;
+
+select set_config(
+  'request.jwt.claim.sub',
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  true
+);
+
+select extensions.throws_ok(
+  $$
+    select * from public.start_game(
+      '22222222-2222-4222-8222-222222222222'
+    );
+  $$,
+  'P0001',
+  'HOT_SEAT_DEVICES_REQUIRED',
+  'A Hot Seat game cannot start without both team devices'
+);
+
+select extensions.is(
+  (
+    select phase
+    from public.games
+    where id = '22222222-2222-4222-8222-222222222222'
+  ),
+  'lobby',
+  'A Hot Seat game remains in the lobby when devices are missing'
+);
+
+
+-- ------------------------------------------------------------
+-- Hot Seat: One device is insufficient
+-- ------------------------------------------------------------
+
+reset role;
+
+insert into public.hot_seat_team_devices (
+  game_id,
+  team_id,
+  participant_id
+)
+values (
+  '22222222-2222-4222-8222-222222222222',
+  '42222222-2222-4222-8222-222222222221',
+  '53333333-3333-4333-8333-333333333331'
+);
+
+set local role authenticated;
+
+select extensions.throws_ok(
+  $$
+    select * from public.start_game(
+      '22222222-2222-4222-8222-222222222222'
+    );
+  $$,
+  'P0001',
+  'HOT_SEAT_DEVICES_REQUIRED',
+  'A Hot Seat game cannot start with only one team device'
+);
+
+
+-- ------------------------------------------------------------
+-- Hot Seat: Both devices but missing rosters
+-- ------------------------------------------------------------
+
+reset role;
+
+insert into public.hot_seat_team_devices (
+  game_id,
+  team_id,
+  participant_id
+)
+values (
+  '22222222-2222-4222-8222-222222222222',
+  '42222222-2222-4222-8222-222222222222',
+  '53333333-3333-4333-8333-333333333332'
+);
+
+set local role authenticated;
+
+select extensions.throws_ok(
+  $$
+    select * from public.start_game(
+      '22222222-2222-4222-8222-222222222222'
+    );
+  $$,
+  'P0001',
+  'HOT_SEAT_ROSTERS_REQUIRED',
+  'A Hot Seat game cannot start without members on both team rosters'
+);
+
+select extensions.is(
+  (
+    select phase
+    from public.games
+    where id = '22222222-2222-4222-8222-222222222222'
+  ),
+  'lobby',
+  'A Hot Seat game remains in the lobby when rosters are missing'
+);
+
+
+-- ------------------------------------------------------------
+-- Hot Seat: Complete team setup
+-- ------------------------------------------------------------
+
+reset role;
+
+insert into public.hot_seat_team_members (
+  game_id,
+  team_id,
+  display_name,
+  sort_order
+)
+values
+(
+  '22222222-2222-4222-8222-222222222222',
+  '42222222-2222-4222-8222-222222222221',
+  'Ada Lovelace',
+  0
+),
+(
+  '22222222-2222-4222-8222-222222222222',
+  '42222222-2222-4222-8222-222222222222',
+  'Grace Hopper',
+  0
+);
+
+set local role authenticated;
+
+select extensions.lives_ok(
+  $$
+    select * from public.start_game(
+      '22222222-2222-4222-8222-222222222222'
+    );
+  $$,
+  'A Hot Seat game can start with both devices and both rosters configured'
+);
+
+select extensions.is(
+  (
+    select phase
+    from public.games
+    where id = '22222222-2222-4222-8222-222222222222'
+  ),
+  'word_submission',
+  'Starting a Hot Seat game moves it into word submission'
+);
+
+select extensions.ok(
+  (
+    select joining_closed_at is not null
+    from public.games
+    where id = '22222222-2222-4222-8222-222222222222'
+  ),
+  'Starting a Hot Seat game permanently closes guest admission'
 );
 
 

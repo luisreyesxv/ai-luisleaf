@@ -11,9 +11,10 @@ import { initialEndGameState } from "@/lib/games/types";
 
 type EndGameFormProps = {
   gameId: string;
+  primary?: boolean;
 };
 
-export function EndGameForm({ gameId }: EndGameFormProps) {
+export function EndGameForm({ gameId, primary = false }: EndGameFormProps) {
   const [state, formAction] = useActionState(
     endGameAction,
     initialEndGameState,
@@ -22,42 +23,32 @@ export function EndGameForm({ gameId }: EndGameFormProps) {
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border-2 border-dashed border-danger/40 bg-card p-5 sm:p-6">
+    <section
+      className={[
+        "relative flex flex-col justify-center overflow-hidden rounded-2xl border-2 border-danger/50 bg-card p-6 shadow-sm sm:p-8",
+        "transition-[min-height] duration-300 ease-in-out",
+        confirming ? "min-h-64" : "min-h-52",
+      ].join(" ")}
+    >
       <div className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-danger/5" />
 
-      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        {/* Text content */}
+      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
-          <h2 className="text-4xl font-black text-foreground">
-            <span className="text-primary">End</span> this game?
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-3xl font-black text-foreground sm:text-4xl">
+              <span className="text-primary">End</span> this game?
+            </h2>
+          </div>
 
-          {/* Description and confirmation alert share the same space */}
-          <div className="grid">
-            <div
-              className={[
-                "col-start-1 row-start-1 min-w-0 transition-all duration-300 ease-in-out",
-                confirming
-                  ? "pointer-events-none translate-y-2 opacity-0"
-                  : "translate-y-0 opacity-100",
-              ].join(" ")}
-              aria-hidden={confirming}
-            >
-              <p className="text-sm leading-6 text-muted">
-                Ready to call it quits? You can permanently end this game. Its
-                history and participants will be preserved.
-              </p>
-            </div>
-
-            <div
-              className={[
-                "col-start-1 row-start-1 min-w-0 transition-all duration-300 ease-in-out",
-                confirming
-                  ? "translate-y-0 opacity-100"
-                  : "pointer-events-none -translate-y-2 opacity-0",
-              ].join(" ")}
-              aria-hidden={!confirming}
-            >
+          <div
+            className={[
+              "transition-all duration-300 ease-in-out",
+              confirming
+                ? "translate-y-0 opacity-100"
+                : "translate-y-0 opacity-100",
+            ].join(" ")}
+          >
+            {confirming ? (
               <DrawnAlert
                 stroke="var(--danger)"
                 fill="var(--danger)"
@@ -76,22 +67,25 @@ export function EndGameForm({ gameId }: EndGameFormProps) {
                   </p>
                 </div>
               </DrawnAlert>
-            </div>
+            ) : (
+              <p className="text-sm leading-6 text-muted">
+                Permanently end this game. Its history and participants will be
+                preserved.
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Compact vertical button group */}
-        <div className="flex w-full shrink-0 flex-col gap-2 sm:w-44">
+        <div className="relative shrink-0 sm:w-40">
           {!confirming ? (
             <DrawnButton
-              type="button"
               variant="solid"
-              tone="danger"
-              paper="white"
-              fill="var(--danger)"
+              type="button"
+              paper={primary ? "white" : "currentColor"}
+              fill={primary ? "var(--primary)" : "none"}
               stroke="black"
               onClick={() => setConfirming(true)}
-              className="w-full text-sm font-black!"
+              className="w-full text-base font-bold!"
             >
               End game
             </DrawnButton>
@@ -116,9 +110,8 @@ export function EndGameForm({ gameId }: EndGameFormProps) {
         </div>
       </div>
 
-      {/* Action error */}
       {state.status === "error" && (
-        <div className="relative mt-5">
+        <div className="relative mt-4">
           <DrawnFormMessage
             stroke="var(--danger)"
             fill="var(--danger)"

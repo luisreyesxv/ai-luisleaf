@@ -14,14 +14,12 @@ export async function getPlayerGame(gameId: string) {
     redirect("/join");
   }
 
-  // Hash the guest token to match the hash stored in the database.
   const sessionTokenHash = createHash("sha256")
     .update(sessionToken)
     .digest("hex");
 
   const supabase = createAdminClient();
 
-  // Verify this guest's session and retrieve only their own information.
   const { data: participant, error: participantError } = await supabase
     .from("participants")
     .select("id, display_name")
@@ -39,7 +37,6 @@ export async function getPlayerGame(gameId: string) {
     redirect("/join");
   }
 
-  // Retrieve the game state needed to determine what the player should see.
   const { data: game, error: gameError } = await supabase
     .from("games")
     .select("id, status, phase, mode, settings")
@@ -67,9 +64,105 @@ export async function getPlayerGame(gameId: string) {
     throw new Error("Unable to load your submitted words.");
   }
 
+  const configuredWordCount =
+    typeof game.settings === "object" &&
+    game.settings !== null &&
+    !Array.isArray(game.settings) &&
+    "words_per_player" in game.settings
+      ? Number(game.settings.words_per_player)
+      : 3;
+
+  const requiredCount =
+    Number.isInteger(configuredWordCount) &&
+    configuredWordCount >= 1 &&
+    configuredWordCount <= 4
+      ? configuredWordCount
+      : 3;
+
+  let hotSeatSubmission: {
+    currentMemberId: string | null;
+    currentMemberName: string | null;
+    submittedCount: number;
+    requiredCount: number;
+    teamComplete: boolean;
+  } | null = null;
+
+  if (game.mode === "hot_seat") {
+    const { data: device, error: deviceError } = await supabase
+      .from("hot_seat_team_devices")
+      .select("team_id")
+      .eq("game_id", gameId)
+      .eq("participant_id", participant.id)
+      .maybeSingle();
+
+    if (deviceError) {
+      console.error("Failed to load Hot Seat device:", deviceError);
+      throw new Error("Unable to load the team device.");
+    }
+
+    if (!device) {
+      redirect("/join");
+    }
+
+    const { data: members, error: membersError } = await supabase
+      .from("hot_seat_team_members")
+      .select("id, display_name, sort_order, created_at")
+      .eq("game_id", gameId)
+      .eq("team_id", device.team_id)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (membersError) {
+      console.error("Failed to load Hot Seat roster:", membersError);
+      throw new Error("Unable to load the team roster.");
+    }
+
+    const roster = members ?? [];
+    const memberIds = roster.map((member) => member.id);
+
+    const { data: memberWords, error: memberWordsError } =
+      memberIds.length > 0
+        ? await supabase
+            .from("game_words")
+            .select("hot_seat_team_member_id")
+            .eq("game_id", gameId)
+            .in("hot_seat_team_member_id", memberIds)
+        : { data: [], error: null };
+
+    if (memberWordsError) {
+      console.error("Failed to load Hot Seat submissions:", memberWordsError);
+      throw new Error("Unable to load team submissions.");
+    }
+
+    const counts = new Map<string, number>();
+
+    for (const submittedWord of memberWords ?? []) {
+      const memberId = submittedWord.hot_seat_team_member_id;
+
+      if (memberId) {
+        counts.set(memberId, (counts.get(memberId) ?? 0) + 1);
+      }
+    }
+
+    const currentMember = roster.find(
+      (member) => (counts.get(member.id) ?? 0) < requiredCount,
+    );
+
+    hotSeatSubmission = {
+      currentMemberId: currentMember?.id ?? null,
+      currentMemberName: currentMember?.display_name ?? null,
+      submittedCount: currentMember
+        ? (counts.get(currentMember.id) ?? 0)
+        : requiredCount,
+      requiredCount,
+      teamComplete: !currentMember,
+    };
+  }
+
   return {
     participant,
     game,
     submittedWords: submittedWords ?? [],
+    hotSeatSubmission,
   };
 }

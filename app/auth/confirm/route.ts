@@ -7,7 +7,6 @@ export async function GET(request: NextRequest) {
 
   const tokenHash = requestUrl.searchParams.get("token_hash");
   const type = requestUrl.searchParams.get("type");
-  const next = requestUrl.searchParams.get("next");
 
   const allowedTypes: EmailOtpType[] = ["email"];
 

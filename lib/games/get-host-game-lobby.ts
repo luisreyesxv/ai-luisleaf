@@ -61,9 +61,132 @@ export async function getHostGameLobby(gameId: string) {
     }, new Map<string, number>());
   }
 
+  let hotSeatDevices: {
+    teamId: string;
+    teamName: string;
+    participant: {
+      id: string;
+      display_name: string;
+      disconnected_at: string | null;
+    } | null;
+  }[] = [];
+
+  let hotSeatRosters: {
+    teamId: string;
+    teamName: string;
+    members: {
+      id: string;
+      displayName: string;
+      sortOrder: number;
+    }[];
+  }[] = [];
+
+  if (game.mode === "hot_seat") {
+    const [
+      { data: teams, error: teamsError },
+      { data: reservations, error: reservationsError },
+      { data: rosterMembers, error: rosterError },
+    ] = await Promise.all([
+      supabase
+        .from("teams")
+        .select("id, name")
+        .eq("game_id", game.id)
+        .in("name", ["Team 1", "Team 2"])
+        .order("name", { ascending: true }),
+
+      supabase
+        .from("hot_seat_team_devices")
+        .select("team_id, participant_id")
+        .eq("game_id", game.id),
+
+      supabase
+        .from("hot_seat_team_members")
+        .select("id, team_id, display_name, sort_order")
+        .eq("game_id", game.id)
+        .order("sort_order", { ascending: true }),
+    ]);
+
+    if (teamsError) {
+      console.error("Failed to load Hot Seat teams:", teamsError);
+      throw new Error("Unable to load Hot Seat teams.");
+    }
+
+    if (reservationsError) {
+      console.error(
+        "Failed to load Hot Seat device reservations:",
+        reservationsError,
+      );
+      throw new Error("Unable to load Hot Seat device reservations.");
+    }
+
+    if (rosterError) {
+      console.error("Failed to load Hot Seat rosters:", rosterError);
+      throw new Error("Unable to load Hot Seat rosters.");
+    }
+
+    const participantsById = new Map(
+      (participants ?? []).map((participant) => [participant.id, participant]),
+    );
+
+    const reservationsByTeam = new Map(
+      (reservations ?? []).map((reservation) => [
+        reservation.team_id,
+        reservation.participant_id,
+      ]),
+    );
+
+    hotSeatDevices = (teams ?? []).map((team) => {
+      const participantId = reservationsByTeam.get(team.id);
+      const participant = participantId
+        ? participantsById.get(participantId)
+        : undefined;
+
+      return {
+        teamId: team.id,
+        teamName: team.name,
+        participant: participant
+          ? {
+              id: participant.id,
+              display_name: participant.display_name,
+              disconnected_at: participant.disconnected_at,
+            }
+          : null,
+      };
+    });
+
+    const membersByTeam = new Map<
+      string,
+      {
+        id: string;
+        displayName: string;
+        sortOrder: number;
+      }[]
+    >();
+
+    for (const member of rosterMembers ?? []) {
+      const members = membersByTeam.get(member.team_id) ?? [];
+
+      members.push({
+        id: member.id,
+        displayName: member.display_name,
+        sortOrder: member.sort_order,
+      });
+
+      membersByTeam.set(member.team_id, members);
+    }
+
+    hotSeatRosters = (teams ?? []).map((team) => ({
+      teamId: team.id,
+      teamName: team.name,
+      members: membersByTeam.get(team.id) ?? [],
+    }));
+  }
+
   return {
     game,
     requiredWordCount,
+    hotSeatDevices,
+    hotSeatRosters,
     participants: (participants ?? []).map((participant) => ({
       ...participant,
       submittedCount: submittedCounts.get(participant.id) ?? 0,

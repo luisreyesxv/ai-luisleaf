@@ -8,23 +8,41 @@ type LobbyParticipant = {
   submittedCount: number;
 };
 
+type HotSeatDevice = {
+  teamId: string;
+  teamName: string;
+  participant: {
+    id: string;
+    display_name: string;
+    disconnected_at: string | null;
+  } | null;
+};
+
 type LobbyPlayerListProps = {
   gameId: string;
+  mode: string;
   phase: string;
   requiredWordCount: number;
   participants: LobbyParticipant[];
+  hotSeatDevices: HotSeatDevice[];
 };
 
 export function LobbyPlayerList({
   gameId,
+  mode,
   phase,
   requiredWordCount,
   participants,
+  hotSeatDevices,
 }: LobbyPlayerListProps) {
+  const isHotSeat = mode === "hot_seat";
+
   return (
     <section className="rounded-xl border border-border bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-foreground">Players</h2>
+        <h2 className="text-lg font-semibold text-foreground">
+          {isHotSeat ? "Team devices" : "Players"}
+        </h2>
 
         <p className="text-sm text-muted">
           1 host · {participants.length}{" "}
@@ -56,8 +74,75 @@ export function LobbyPlayerList({
 
         <div className="border-t border-border" />
 
-        {/* Guests */}
-        {participants.length > 0 ? (
+        {isHotSeat ? (
+          <div className="space-y-4">
+            {hotSeatDevices.map((device) => {
+              const participant = device.participant;
+              const isDisconnected =
+                participant?.disconnected_at !== null && participant !== null;
+
+              return (
+                <div
+                  key={device.teamId}
+                  className="rounded-lg border border-border bg-background p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-lg"
+                      >
+                        {device.teamName === "Team 1" ? "1️⃣" : "2️⃣"}
+                      </span>
+
+                      <div className="min-w-0">
+                        <p className="font-semibold text-foreground">
+                          {device.teamName}
+                        </p>
+
+                        {participant ? (
+                          <>
+                            <p className="truncate text-sm text-foreground">
+                              {participant.display_name}
+                            </p>
+
+                            <p
+                              className={`text-xs ${
+                                isDisconnected ? "text-muted" : "text-green-600"
+                              }`}
+                            >
+                              {isDisconnected
+                                ? "Device disconnected"
+                                : "Device connected"}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="text-sm text-muted">
+                            Waiting for a player
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {participant && (
+                      <RemoveParticipantButton
+                        gameId={gameId}
+                        participantId={participant.id}
+                        playerName={participant.display_name}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {hotSeatDevices.length === 0 && (
+              <p className="py-5 text-center text-sm text-muted">
+                Team devices are not available yet.
+              </p>
+            )}
+          </div>
+        ) : participants.length > 0 ? (
           <ul className="space-y-4">
             {participants.map((participant) => {
               const isDisconnected = participant.disconnected_at !== null;

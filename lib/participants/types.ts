@@ -14,6 +14,10 @@ export type SubmitWordActionState =
       submittedCount: number;
       requiredCount: number;
       phase: string;
+      submittedDisplayName: string;
+      nextDisplayName: string | null;
+      memberComplete: boolean;
+      teamComplete: boolean;
     };
 
 export const initialSubmitWordState: SubmitWordActionState = {
