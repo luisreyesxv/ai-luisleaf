@@ -62,34 +62,68 @@ values
   '{"turn_duration_seconds": 60, "words_per_player": 2}'::jsonb
 );
 
+insert into public.teams (
+  id,
+  game_id,
+  name
+)
+values
+(
+  '66666666-6666-4666-8666-666666666661',
+  '11111111-1111-4111-8111-111111111111',
+  'Team 1'
+),
+(
+  '66666666-6666-4666-8666-666666666662',
+  '11111111-1111-4111-8111-111111111111',
+  'Team 2'
+);
+
 insert into public.participants (
   id,
   game_id,
+  team_id,
   display_name,
   session_token_hash,
-  last_seen_at
+  last_seen_at,
+  disconnected_at
 )
 values
 (
   '33333333-3333-4333-8333-333333333333',
   '11111111-1111-4111-8111-111111111111',
+  '66666666-6666-4666-8666-666666666661',
   'Inactive Player',
   repeat('a', 64),
-  now() - interval '181 seconds'
+  now() - interval '181 seconds',
+  null
 ),
 (
   '44444444-4444-4444-8444-444444444444',
   '11111111-1111-4111-8111-111111111111',
+  '66666666-6666-4666-8666-666666666661',
   'Active Player',
   repeat('b', 64),
+  now(),
+  null
+),
+(
+  '77777777-7777-4777-8777-777777777777',
+  '11111111-1111-4111-8111-111111111111',
+  '66666666-6666-4666-8666-666666666662',
+  'Team 2 Player',
+  repeat('d', 64),
+  now(),
   now()
 ),
 (
   '55555555-5555-4555-8555-555555555555',
   '22222222-2222-4222-8222-222222222222',
+  null,
   'Later Phase',
   repeat('c', 64),
-  now()
+  now(),
+  null
 );
 
 insert into public.game_words (
@@ -352,7 +386,7 @@ select extensions.is(
     from public.games
     where id = '11111111-1111-4111-8111-111111111111'
   ),
-  'team_setup',
+  'in_progress',
   'Word submission advances when all remaining connected participants finish'
 );
 
@@ -361,7 +395,6 @@ select extensions.is(
 -- Reconnection during a later game phase
 -- ------------------------------------------------------------
 
--- Simulate a participant returning after more than 180 seconds.
 update public.participants
 set last_seen_at = now() - interval '181 seconds'
 where id = '55555555-5555-4555-8555-555555555555';
