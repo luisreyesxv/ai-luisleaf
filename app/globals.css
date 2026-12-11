@@ -107,3 +107,59 @@ button {
 
   background-blend-mode: multiply;
 }
+
+@keyframes heckle-slam {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -120px, 0) scale(0.55)
+      rotate(calc(var(--note-rotation) + 10deg));
+  }
+
+  65% {
+    opacity: 1;
+    transform: translate3d(0, calc(var(--note-offset-y) + 12px), 0) scale(1.07)
+      rotate(calc(var(--note-rotation) - 4deg));
+  }
+
+  82% {
+    transform: translate3d(0, calc(var(--note-offset-y) - 4px), 0) scale(0.98)
+      rotate(calc(var(--note-rotation) + 2deg));
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate3d(0, var(--note-offset-y), 0) scale(1)
+      rotate(var(--note-rotation));
+  }
+}
+
+.heckle-post-it {
+  transform-origin: center center;
+  animation: heckle-slam 650ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heckle-post-it {
+    animation: none;
+    transform: translateY(var(--note-offset-y)) rotate(var(--note-rotation));
+  }
+}
+
+@keyframes score-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.22) rotate(-3deg);
+  }
+  65% {
+    transform: scale(0.94) rotate(2deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.score-pop {
+  animation: score-pop 500ms ease-out;
+}

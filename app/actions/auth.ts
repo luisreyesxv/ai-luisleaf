@@ -27,15 +27,20 @@ export async function signUpAction(formData: FormData) {
   });
 
   if (!parsed.success) {
+    console.error("[signUpAction] Validation failed:", parsed.error.flatten());
     redirect("/sign-up?error=invalid");
   }
+
+  const email = parsed.data.email.toLowerCase();
+
+  console.info("[signUpAction] Attempting signup:", email);
 
   const supabase = await createClient();
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3000";
 
   const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email.toLowerCase(),
+    email,
     password: parsed.data.password,
     options: {
       emailRedirectTo: `${siteUrl}/auth/confirm?next=/dashboard`,
@@ -43,11 +48,23 @@ export async function signUpAction(formData: FormData) {
   });
 
   if (error) {
+    console.error("[signUpAction] Supabase signup failed:", {
+      email,
+      message: error.message,
+      status: error.status,
+      code: error.code,
+    });
+
     redirect("/sign-up?error=signup");
   }
 
-  // If email confirmation is disabled, Supabase may create a session
-  // immediately. Otherwise, the user must confirm their email first.
+  console.info("[signUpAction] Signup response:", {
+    email,
+    userCreated: Boolean(data.user),
+    sessionCreated: Boolean(data.session),
+    identitiesCount: data.user?.identities?.length ?? 0,
+  });
+
   if (data.session) {
     redirect("/dashboard");
   }
@@ -73,6 +90,12 @@ export async function signInAction(formData: FormData) {
   });
 
   if (error) {
+    console.error("[signInAction] Supabase sign-in failed:", {
+      message: error.message,
+      status: error.status,
+      code: error.code,
+    });
+
     redirect("/sign-in?error=credentials");
   }
 
@@ -82,7 +105,15 @@ export async function signInAction(formData: FormData) {
 export async function signOutAction() {
   const supabase = await createClient();
 
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    console.error("[signOutAction] Supabase sign-out failed:", {
+      message: error.message,
+      status: error.status,
+      code: error.code,
+    });
+  }
 
   redirect("/sign-in?message=signed-out");
 }

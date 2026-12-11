@@ -35,7 +35,7 @@ const instructions = [
 
 export function WordSubmissionInstructions() {
   return (
-    <div className="grid grid-cols-4 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-3 gap-3 ">
       {instructions.map((instruction) => (
         <Card
           key={instruction.title}

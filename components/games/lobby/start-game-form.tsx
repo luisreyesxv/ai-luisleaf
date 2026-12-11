@@ -12,12 +12,14 @@ type StartGameFormProps = {
   gameId: string;
   guestCount: number;
   mode: string;
+  teamAssignmentReady: boolean;
 };
 
 export function StartGameForm({
   gameId,
   guestCount,
   mode,
+  teamAssignmentReady,
 }: StartGameFormProps) {
   const [state, formAction] = useActionState(
     startGameAction,
@@ -26,6 +28,22 @@ export function StartGameForm({
 
   const isHotSeat = mode === "hot_seat";
   const hasRequiredGuests = isHotSeat ? guestCount >= 2 : guestCount >= 1;
+
+  const canStart = hasRequiredGuests && (isHotSeat || teamAssignmentReady);
+
+  let helperText: string;
+
+  if (!hasRequiredGuests) {
+    helperText = isHotSeat
+      ? "Both team devices need to join before you can start."
+      : "At least one guest needs to join before you can start.";
+  } else if (!isHotSeat && !teamAssignmentReady) {
+    helperText =
+      "Assign every player to a team, with at least one player on each team, before starting.";
+  } else {
+    helperText =
+      "Start the game when everyone is ready. New players won't be able to join afterward.";
+  }
 
   return (
     <section className="relative flex min-h-52 flex-col justify-center overflow-hidden rounded-2xl border-2 border-primary/50 bg-card p-6 shadow-sm sm:p-8">
@@ -37,20 +55,14 @@ export function StartGameForm({
             Ready to <span className="text-primary">play?</span>
           </h2>
 
-          <p className="max-w-xl text-sm leading-6 text-muted">
-            {hasRequiredGuests
-              ? "Start the game when everyone is ready. New players won't be able to join afterward."
-              : isHotSeat
-                ? "Both team devices need to join before you can start."
-                : "At least one guest needs to join before you can start."}
-          </p>
+          <p className="max-w-xl text-sm leading-6 text-muted">{helperText}</p>
         </div>
 
         <form action={formAction} className="relative shrink-0">
           <input type="hidden" name="gameId" value={gameId} />
 
           <DrawnFormActions alignment="start">
-            <StartGameSubmit disabled={!hasRequiredGuests} />
+            <StartGameSubmit disabled={!canStart} />
           </DrawnFormActions>
         </form>
       </div>

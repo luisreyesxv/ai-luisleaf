@@ -3,9 +3,12 @@ create extension if not exists pgtap with schema extensions;
 
 begin;
 
--- Isolate this test from the actual local feature-flag setting.
+-- Isolate this test from the actual local feature-flag settings.
 update public.admin_settings
-set room_creation_enabled = false
+set
+  room_creation_enabled = false,
+  heckle_enabled = false,
+  buzzer_enabled = false
 where singleton_id = 1;
 
 select extensions.plan(8);

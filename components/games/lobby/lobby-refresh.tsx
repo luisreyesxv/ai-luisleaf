@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { cleanupInactiveParticipantsAction } from "@/app/actions/cleanup-inactive-participants";
+import { processGameProgressionAction } from "@/app/actions/process-game-progression";
 
 type LobbyRefreshProps = {
   gameId: string;
@@ -14,9 +15,9 @@ type LobbyRefreshProps = {
 export function LobbyRefresh({ gameId, phase, status }: LobbyRefreshProps) {
   const router = useRouter();
 
-  // Keep the lobby list and game state fresh.
+  // Keep the shared game screen synchronized while the game is active.
   useEffect(() => {
-    if (phase !== "lobby" && phase !== "word_submission") {
+    if (status !== "active") {
       return;
     }
 
@@ -27,7 +28,51 @@ export function LobbyRefresh({ gameId, phase, status }: LobbyRefreshProps) {
     return () => {
       window.clearInterval(interval);
     };
-  }, [phase, router]);
+  }, [status, router]);
+
+  // Process expired turns and round breaks.
+  useEffect(() => {
+    if (
+      status !== "active" ||
+      !["in_progress", "round_break"].includes(phase)
+    ) {
+      return;
+    }
+
+    let stopped = false;
+    let progressionInFlight = false;
+
+    async function processProgression() {
+      if (stopped || progressionInFlight) {
+        return;
+      }
+
+      progressionInFlight = true;
+
+      try {
+        const advanced = await processGameProgressionAction(gameId);
+
+        if (!stopped && advanced) {
+          router.refresh();
+        }
+      } catch (error) {
+        console.error("Unable to process game progression:", error);
+      } finally {
+        progressionInFlight = false;
+      }
+    }
+
+    void processProgression();
+
+    const interval = window.setInterval(() => {
+      void processProgression();
+    }, 2500);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+    };
+  }, [gameId, phase, status, router]);
 
   // Detect inactive participants while the game is active.
   useEffect(() => {
@@ -58,7 +103,6 @@ export function LobbyRefresh({ gameId, phase, status }: LobbyRefreshProps) {
       }
     }
 
-    // Check immediately, then every 30 seconds.
     void cleanupInactivePlayers();
 
     const interval = window.setInterval(() => {

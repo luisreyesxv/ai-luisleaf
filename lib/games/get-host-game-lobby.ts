@@ -26,7 +26,7 @@ export async function getHostGameLobby(gameId: string) {
 
   const { data: participants, error } = await supabase
     .from("participants")
-    .select("id, display_name, joined_at, disconnected_at")
+    .select("id, display_name, joined_at, disconnected_at, team_id")
     .eq("game_id", game.id)
     .is("removed_at", null)
     .order("joined_at", { ascending: true });
@@ -59,6 +59,42 @@ export async function getHostGameLobby(gameId: string) {
 
       return counts;
     }, new Map<string, number>());
+  }
+
+  let sixVSixTeams: {
+    id: string;
+    name: string;
+    participants: {
+      id: string;
+      display_name: string;
+      disconnected_at: string | null;
+    }[];
+  }[] = [];
+
+  if (game.mode === "six_v_six") {
+    const { data: teams, error: teamsError } = await supabase
+      .from("teams")
+      .select("id, name")
+      .eq("game_id", game.id)
+      .in("name", ["Team 1", "Team 2"])
+      .order("name", { ascending: true });
+
+    if (teamsError) {
+      console.error("Failed to load Six vs Six teams:", teamsError);
+      throw new Error("Unable to load Six vs Six teams.");
+    }
+
+    sixVSixTeams = (teams ?? []).map((team) => ({
+      id: team.id,
+      name: team.name,
+      participants: (participants ?? [])
+        .filter((participant) => participant.team_id === team.id)
+        .map((participant) => ({
+          id: participant.id,
+          display_name: participant.display_name,
+          disconnected_at: participant.disconnected_at,
+        })),
+    }));
   }
 
   let hotSeatDevices: {
@@ -185,6 +221,7 @@ export async function getHostGameLobby(gameId: string) {
   return {
     game,
     requiredWordCount,
+    sixVSixTeams,
     hotSeatDevices,
     hotSeatRosters,
     participants: (participants ?? []).map((participant) => ({

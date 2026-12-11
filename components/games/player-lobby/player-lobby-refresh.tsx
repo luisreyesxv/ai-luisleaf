@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { heartbeatParticipantAction } from "@/app/actions/heartbeat-participant";
+import { processGameProgressionAction } from "@/app/actions/process-game-progression";
 
 type PlayerLobbyRefreshProps = {
   gameId: string;
@@ -13,9 +14,16 @@ type PlayerLobbyRefreshProps = {
 export function PlayerLobbyRefresh({ gameId, phase }: PlayerLobbyRefreshProps) {
   const router = useRouter();
 
-  // Keep the existing page refresh behavior.
   useEffect(() => {
-    if (phase !== "lobby" && phase !== "word_submission") {
+    const refreshablePhases = [
+      "lobby",
+      "word_submission",
+      "ready",
+      "in_progress",
+      "round_break",
+    ];
+
+    if (!refreshablePhases.includes(phase)) {
       return;
     }
 
@@ -28,7 +36,46 @@ export function PlayerLobbyRefresh({ gameId, phase }: PlayerLobbyRefreshProps) {
     };
   }, [phase, router]);
 
-  // Keep the participant session active while the player is using the page.
+  useEffect(() => {
+    if (!["in_progress", "round_break"].includes(phase)) {
+      return;
+    }
+
+    let stopped = false;
+    let progressionInFlight = false;
+
+    async function processProgression() {
+      if (stopped || progressionInFlight) {
+        return;
+      }
+
+      progressionInFlight = true;
+
+      try {
+        const advanced = await processGameProgressionAction(gameId);
+
+        if (!stopped && advanced) {
+          router.refresh();
+        }
+      } catch (error) {
+        console.error("Unable to process game progression:", error);
+      } finally {
+        progressionInFlight = false;
+      }
+    }
+
+    void processProgression();
+
+    const interval = window.setInterval(() => {
+      void processProgression();
+    }, 2500);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+    };
+  }, [gameId, phase, router]);
+
   useEffect(() => {
     let heartbeatInFlight = false;
     let stopped = false;
@@ -55,7 +102,6 @@ export function PlayerLobbyRefresh({ gameId, phase }: PlayerLobbyRefreshProps) {
           router.replace("/join");
         }
       } catch (error) {
-        // A temporary request failure must not invalidate the player's session.
         console.error("Unable to send participant heartbeat:", error);
       } finally {
         heartbeatInFlight = false;
@@ -68,7 +114,6 @@ export function PlayerLobbyRefresh({ gameId, phase }: PlayerLobbyRefreshProps) {
       }
     }
 
-    // Send immediately when the component becomes active.
     void sendHeartbeat();
 
     const interval = window.setInterval(() => {

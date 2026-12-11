@@ -1,19 +1,18 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import {
   getGameCreationErrorMessage,
   getGameEndErrorMessage,
   getGameStartErrorMessage,
 } from "@/lib/games/errors";
-
 import type {
   CreateGameActionState,
   EndGameActionState,
   StartGameActionState,
 } from "@/lib/games/types";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createGameSchema } from "@/lib/validations/game";
 
@@ -108,6 +107,8 @@ export async function startGameAction(
   });
 
   if (error) {
+    console.error("[startGameAction] Database error:", error);
+
     return {
       status: "error",
       message: getGameStartErrorMessage(error),

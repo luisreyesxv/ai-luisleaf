@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 
 import { DrawnFormActions } from "@/components/drawably/drawn-form-actions";
 import { DrawnFormField } from "@/components/drawably/drawn-form-field";
@@ -8,14 +8,14 @@ import { DrawnFormMessage } from "@/components/drawably/drawn-form-message";
 import { DrawnFormSection } from "@/components/drawably/drawn-form-section";
 import { DrawnOptionGroup } from "@/components/drawably/drawn-option-group";
 import { DrawnSelect } from "@/components/drawably/drawn-select";
+import { DrawnSelectableCard } from "@/components/drawably/drawn-selectable-card";
 import { CreateGameSubmit } from "@/components/games/create-game-submit";
 import { Card } from "@/components/ui/card";
 import { createGameAction } from "@/app/actions/games";
 import { initialCreateGameState } from "@/lib/games/types";
-import { DrawnSelectableCard } from "@/components/drawably/drawn-selectable-card";
 
 export function CreateGameForm() {
-  const [creationRequestId] = useState(() => crypto.randomUUID());
+  const creationRequestIdInput = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState("six_v_six");
 
   const [state, formAction] = useActionState(
@@ -24,11 +24,24 @@ export function CreateGameForm() {
   );
 
   return (
-    <form action={formAction} className="max-w-5xl space-y-6">
-      <input type="hidden" name="creationRequestId" value={creationRequestId} />
+    <form
+      action={formAction}
+      onSubmit={() => {
+        if (creationRequestIdInput.current) {
+          creationRequestIdInput.current.value =
+            creationRequestIdInput.current.value || crypto.randomUUID();
+        }
+      }}
+      className="max-w-5xl space-y-6"
+    >
+      <input
+        ref={creationRequestIdInput}
+        type="hidden"
+        name="creationRequestId"
+        defaultValue=""
+      />
 
       <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-        {/* Game mode card */}
         <Card variant="sticky" rotation={-1} className="h-full">
           <DrawnFormSection
             title="Choose your game"
@@ -76,8 +89,7 @@ export function CreateGameForm() {
           </DrawnFormSection>
         </Card>
 
-        {/* Game settings card */}
-        <Card variant="sticky" rotation={2} className="h-full ">
+        <Card variant="sticky" rotation={2} className="h-full">
           <DrawnFormSection
             title="Game settings"
             description="Fine-tune how each round plays."
@@ -141,7 +153,7 @@ export function CreateGameForm() {
       )}
 
       <DrawnFormActions alignment="start">
-        <CreateGameSubmit hasError={state.status === "error"} />{" "}
+        <CreateGameSubmit hasError={state.status === "error"} />
       </DrawnFormActions>
     </form>
   );

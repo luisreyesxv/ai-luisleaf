@@ -55,7 +55,7 @@ export function WordConfirmationCard({
               onClick={onEdit}
               disabled={isSubmitting}
             >
-              Edit word
+              Edit
             </DrawnButton>
 
             <DrawnButton
@@ -67,7 +67,7 @@ export function WordConfirmationCard({
               onClick={onConfirm}
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Submitting..." : "Confirm word"}
+              {isSubmitting ? "Submitting..." : "Confirm"}
             </DrawnButton>
           </div>
         </div>
